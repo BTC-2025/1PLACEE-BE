@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  B2C_BUYER
+  B2B_BUYER
+  SELLER
+  ADMIN_STAFF
+}
+
+enum DepartmentRole {
+  SUPER_ADMIN
+  KYC_ONBOARDING
+  CATALOG_MODERATION
+  CUSTOMER_DISPUTE_SUPPORT
+  B2B_ENTERPRISE_ACCOUNT
+  FINANCE_TAX_COMPLIANCE
+}
+
+enum ChannelType {
+  B2C
+  B2B
+  BOTH
+}
+
+enum KycStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  REUPLOAD_REQUESTED
+}
+
+enum OrderStatus {
+  NEW_ORDER
+  SENT_TO_SELLER
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  ESCALATED
+  RESOLVED
+}
+
+model User {
+  id         String          @id @default(cuid())
+  empId      String?         @unique
+  name       String
+  email      String          @unique
+  phone      String?
+  password   String
+  role       UserRole        @default(B2C_BUYER)
+  department DepartmentRole?
+  isActive   Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  businessAccount BusinessAccount?
+  orders          Order[]          @relation("BuyerOrders")
+  tickets         SupportTicket[]
+  auditLogs       AuditLog[]
+}
+
+model BusinessAccount {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id])
+  companyName  String
+  gstin        String    @unique
+  pan          String
+  city         String
+  kycStatus    KycStatus @default(PENDING)
+  creditLimit  Int       @default(0)
+  creditUsed   Int       @default(0)
+  pricingTier  String    @default("Standard B2B")
+  createdAt    DateTime  @default(now())
+
+  products     Product[]
+  rfqRequests  RfqRequest[]
+}
+
+model Product {
+  id           String          @id @default(cuid())
+  sellerId     String
+  seller       BusinessAccount @relation(fields: [sellerId], references: [id])
+  title        String
+  slug         String          @unique
+  category     String
+  channel      ChannelType     @default(BOTH)
+  b2cPrice     Int
+  b2bMinPrice  Int?
+  stock        Int             @default(0)
+  isApproved   Boolean         @default(false)
+  isSuppressed Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+
+  orderItems   OrderItem[]
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  buyerId     String
+  buyer       User        @relation("BuyerOrders", fields: [buyerId], references: [id])
+  channel     ChannelType @default(B2C)
+  totalAmount Int
+  paymentMode String
+  status      OrderStatus @default(NEW_ORDER)
+  createdAt   DateTime    @default(now())
+
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  qty       Int
+  unitPrice Int
+}
+
+model RfqRequest {
+  id          String          @id @default(cuid())
+  buyerId     String
+  buyer       BusinessAccount @relation(fields: [buyerId], references: [id])
+  title       String
+  quantity    Int
+  targetValue Int
+  status      String          @default("PENDING_ADMIN")
+  createdAt   DateTime        @default(now())
+}
+
+model SupportTicket {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  platform    ChannelType  @default(B2C)
+  referenceId String
+  subject     String
+  category    String
+  priority    String       @default("Medium")
+  status      TicketStatus @default(OPEN)
+  createdAt   DateTime     @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  staffId   String
+  staff     User     @relation(fields: [staffId], references: [id])
+  action    String
+  createdAt DateTime @default(now())
+}
+
