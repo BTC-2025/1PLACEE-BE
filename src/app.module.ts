@@ -6,8 +6,10 @@ import { RedisModule } from "./redis/redis.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { B2BModule } from "./modules/b2b/b2b.module";
 import { AdminModule } from "./modules/admin/admin.module";
+import { CatalogController } from "./modules/catalog.controller";
 
 @Module({
+  controllers: [CatalogController],
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     BullModule.forRoot({

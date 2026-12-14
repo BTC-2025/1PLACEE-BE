@@ -1,0 +1,6 @@
+CREATE TABLE "CheckoutReceipt" (
+  id TEXT PRIMARY KEY,
+  "orderId" TEXT NOT NULL UNIQUE REFERENCES "Order"(id) ON DELETE CASCADE,
+  address JSONB NOT NULL,
+  receipt JSONB NOT NULL
+);

@@ -23,7 +23,11 @@ async function bootstrap() {
   });
 
   const port = Number(process.env.PORT || 4000);
-  await app.listen(port);
+  if (process.env.NODE_ENV !== "production" && process.env.LOCAL_CATALOG_PUBLISH === "true") {
+    await app.listen(port, "127.0.0.1");
+  } else {
+    await app.listen(port);
+  }
   console.log(`1PLACEE-BE running on http://localhost:${port}/api/v1`);
 }
 
