@@ -7,9 +7,11 @@ import { OrdersModule } from "./modules/orders/orders.module";
 import { B2BModule } from "./modules/b2b/b2b.module";
 import { AdminModule } from "./modules/admin/admin.module";
 import { CatalogController } from "./modules/catalog.controller";
+import { ProductVerificationProcessor } from "./queues/product-verification.processor";
 
 @Module({
   controllers: [CatalogController],
+  providers: [ProductVerificationProcessor],
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     BullModule.forRoot({
@@ -18,6 +20,7 @@ import { CatalogController } from "./modules/catalog.controller";
         port: Number(process.env.REDIS_PORT || 6379),
       },
     }),
+    BullModule.registerQueue({ name: "product-verification" }),
     PrismaModule,
     RedisModule,
     OrdersModule,
